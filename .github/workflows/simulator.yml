@@ -38,16 +38,23 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Boot a simulator, install the app and take screenshots
+      - name: Package the simulator build (for browser simulators like Appetize)
         run: |
           set -euo pipefail
           APP_PATH=$(find app/ios/build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Gooya.app" -type d | head -1)
           echo "Built app: $APP_PATH"
+          cd "$(dirname "$APP_PATH")"
+          zip -qry "$GITHUB_WORKSPACE/Gooya-simulator-app.zip" Gooya.app
+          ls -la "$GITHUB_WORKSPACE/Gooya-simulator-app.zip"
+
+      - name: Boot a simulator, install the app and take screenshots
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find app/ios/build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Gooya.app" -type d | head -1)
           plutil -p "$APP_PATH/Info.plist" | grep -E 'CFBundleShortVersionString|CFBundleVersion|CFBundleIdentifier'
 
           DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.isAvailable) | select(.name | test("^iPhone"))] | (map(select(.name | test("iPhone 16 Pro"))) + .) | .[0].udid')
           echo "Simulator device: $DEVICE"
-          xcrun simctl list devices | grep "$DEVICE"
 
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
@@ -73,3 +80,10 @@ jobs:
           name: Gooya-simulator-screenshots
           path: screenshots
           if-no-files-found: warn
+
+      - name: Save the app bundle for browser simulators
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gooya-simulator-app
+          path: Gooya-simulator-app.zip
+          if-no-files-found: error
