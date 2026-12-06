@@ -1,0 +1,75 @@
+name: Gooya in an iPhone Simulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Get the app source (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: amirrryyyhasab-2049/gooya-app.ipa
+          ref: main
+          path: app
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: app/ios
+        run: xcodegen generate
+
+      - name: Build for the iPhone simulator
+        working-directory: app/ios
+        run: |
+          xcodebuild \
+            -project Gooya.xcodeproj \
+            -scheme Gooya \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Boot a simulator, install the app and take screenshots
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find app/ios/build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Gooya.app" -type d | head -1)
+          echo "Built app: $APP_PATH"
+          plutil -p "$APP_PATH/Info.plist" | grep -E 'CFBundleShortVersionString|CFBundleVersion|CFBundleIdentifier'
+
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.isAvailable) | select(.name | test("^iPhone"))] | (map(select(.name | test("iPhone 16 Pro"))) + .) | .[0].udid')
+          echo "Simulator device: $DEVICE"
+          xcrun simctl list devices | grep "$DEVICE"
+
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP_PATH"
+
+          mkdir -p screenshots
+          xcrun simctl launch "$DEVICE" com.amiryhas.gooya
+          sleep 3
+          xcrun simctl io "$DEVICE" screenshot screenshots/01-right-after-launch.png
+          sleep 6
+          xcrun simctl io "$DEVICE" screenshot screenshots/02-after-a-few-seconds.png
+          ls -la screenshots
+
+      - name: Show what the app printed (helps spot a crash)
+        if: always()
+        run: |
+          xcrun simctl spawn booted log show --last 2m --style compact --predicate 'process == "Gooya"' | tail -80 || true
+
+      - name: Save the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gooya-simulator-screenshots
+          path: screenshots
+          if-no-files-found: warn
