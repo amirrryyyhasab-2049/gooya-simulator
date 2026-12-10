@@ -1,8 +1,7 @@
 import XCTest
 
-/// Diagnostic pass: the iOS file picker is a separate process whose contents
-/// are not in the accessibility tree, so this pass taps by screen position and
-/// records what each tap shows.
+/// Diagnostic pass 2: tap the Browse tab with corrected coordinates, then walk
+/// down the list and record what each position shows.
 final class GooyaUITests: XCTestCase {
 
     var app: XCUIApplication!
@@ -23,9 +22,9 @@ final class GooyaUITests: XCTestCase {
 
     func tapAt(_ x: CGFloat, _ y: CGFloat) {
         let f = app.frame
-        let p = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
             .withOffset(CGVector(dx: f.width * x, dy: f.height * y))
-        p.tap()
+            .tap()
         print("TAP-AT \(x),\(y)")
     }
 
@@ -34,31 +33,32 @@ final class GooyaUITests: XCTestCase {
         while Date() < d { RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.2)) }
     }
 
-    func testExplorePicker() throws {
+    func testExploreBrowse() throws {
         pause(3)
-        shot("01-home")
-        print("FRAME \(app.frame)")
-
         app.buttons["انتخاب فایل PDF"].tap()
         pause(6)
-        shot("02-picker")
+        shot("01-picker")
 
-        // bottom tab bar: Browse
-        tapAt(0.83, 0.896)
+        // Browse tab, lower right
+        tapAt(0.835, 0.915)
         pause(5)
-        shot("03-browse")
+        shot("02-browse")
 
-        // list rows
-        tapAt(0.50, 0.16)
-        pause(5)
-        shot("04-row1")
+        // walk down the first list rows
+        tapAt(0.50, 0.14)
+        pause(4)
+        shot("03-row-a")
 
-        tapAt(0.50, 0.25)
-        pause(5)
-        shot("05-row2")
+        tapAt(0.50, 0.21)
+        pause(4)
+        shot("04-row-b")
 
-        tapAt(0.50, 0.32)
-        pause(5)
-        shot("06-row3")
+        tapAt(0.50, 0.28)
+        pause(4)
+        shot("05-row-c")
+
+        tapAt(0.50, 0.36)
+        pause(4)
+        shot("06-row-d")
     }
 }
