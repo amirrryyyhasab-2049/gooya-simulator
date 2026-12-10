@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>گویا — نمایش آیفون در مرورگر</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--page:#e8e6ef;--screen-bg:#fbf9ff;--surface:#fff;--surface-low:#f7f2fa;--surface-high:#ece6f0;--surface-highest:#e6e0e9;--slate-50:#f8fafc;--slate-200:#e2e8f0;--slate-400:#94a3b8;--slate-500:#64748b;--slate-700:#334155;--slate-900:#0f172a;--indigo:#4f46e5;--violet:#7c3aed;--emerald:#059669;--rose:#e11d48;--tonal:#e8def8;--tonal-fg:#1d192b;--outline:#79747e;--on-surface-var:#49454f;--nav-sub:#b4b8e8;--green:#34d399;--toast:#323232;--shadow:0 1px 2px rgba(0,0,0,.1)}
+.screen.dark{--screen-bg:#15131a;--surface:#201c2a;--surface-low:#1f1b28;--surface-high:#2a2636;--surface-highest:#37334a;--slate-50:#15131a;--slate-200:#39354a;--slate-400:#8d88a3;--slate-500:#a8a3bc;--slate-700:#d3cfe3;--slate-900:#edeaf6;--indigo:#6a6ff5;--tonal:#453d66;--tonal-fg:#e9dfff;--outline:#958fa6;--on-surface-var:#cbc5d8;--toast:#3a3650}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%}
+body{background:radial-gradient(1200px 600px at 50% 0%,#f4f1fb,#d9d5e6 60%,#cfcadf);font-family:"Vazirmatn",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;min-height:100dvh;overflow:auto}
+body.dark-page{background:radial-gradient(1200px 600px at 50% 0%,#2a2636,#15131a 70%)}
+.caption{display:flex;align-items:center;gap:10px;color:#3f3a52;font-size:13px;font-weight:500;background:rgba(255,255,255,.72);border:1px solid rgba(0,0,0,.07);padding:8px 14px;border-radius:999px;backdrop-filter:blur(8px);text-align:center;line-height:1.7}
+body.dark-page .caption{background:rgba(255,255,255,.08);color:#d9d4ea;border-color:rgba(255,255,255,.12)}.caption b{font-weight:700}
+.device{position:relative;width:min(414px,96vw);height:min(844px,88dvh);border-radius:58px;padding:11px;flex:none;background:linear-gradient(150deg,#5b5b66,#1d1d22 40%,#3a3a44 70%,#0e0e12);box-shadow:0 40px 70px -20px rgba(20,14,45,.55),0 0 0 1px rgba(255,255,255,.12) inset,0 2px 6px rgba(0,0,0,.4)}
+.device::after{content:"";position:absolute;left:-2px;top:224px;width:3px;height:68px;border-radius:3px;background:linear-gradient(180deg,#4a4a55,#22222a)}
+.screen{position:relative;width:100%;height:100%;border-radius:47px;overflow:hidden;background:var(--screen-bg);color:var(--slate-900);display:flex;flex-direction:column;transition:background .2s}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:118px;height:33px;background:#000;border-radius:20px;z-index:30}
+.statusbar{height:54px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 4px;color:#fff;font-size:15px;font-weight:700;position:relative;z-index:20;background:linear-gradient(165deg,#413b9e 0%,#312e81 55%,#2a2770 100%);direction:ltr}
+.statusbar .icons{display:flex;align-items:center;gap:6px}.statusbar svg{display:block}
+.topbar{background:linear-gradient(165deg,#413b9e 0%,#312e81 55%,#2a2770 100%);padding:0 14px 18px;position:relative;z-index:10;flex:none;border-radius:0 0 18px 18px}
+.topbar-row{display:flex;align-items:center;justify-content:space-between}.title{color:#fff;font-size:22px;font-weight:700}
+.iconbtn{border:0;background:transparent;color:#fff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer}.iconbtn:active{background:rgba(255,255,255,.14)}
+.sunbtn{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);color:#ffe066;border:0;display:grid;place-items:center;cursor:pointer;position:absolute;left:14px;bottom:-8px;z-index:12}
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 14px 26px;display:flex;flex-direction:column;gap:14px;scrollbar-width:none}.content::-webkit-scrollbar{display:none}
+.card{background:var(--surface-low);border-radius:20px;padding:12px;box-shadow:var(--shadow);border:1px solid rgba(0,0,0,.03)}.screen.dark .card{border-color:rgba(255,255,255,.05)}
+.btnrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.btnrow::-webkit-scrollbar{display:none}
+.pill{flex:none;border:0;font-family:inherit;font-size:13px;font-weight:700;height:42px;padding:0 18px;border-radius:999px;cursor:pointer;background:var(--tonal);color:var(--tonal-fg);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.pill:active{filter:brightness(.94)}.pill.green{background:var(--emerald);color:#fff}.pill.text{background:transparent;color:var(--slate-500)}.pill.kb{width:58px;padding:0;justify-content:center;font-size:19px}
+.editor-wrap{position:relative;margin-top:8px}
+textarea#editor{width:100%;min-height:250px;resize:none;display:block;border-radius:16px;border:1px solid var(--slate-200);background:var(--slate-50);color:var(--slate-900);font-family:inherit;font-size:17px;line-height:1.9;padding:18px 16px 56px;outline:none;text-align:right}
+textarea#editor::placeholder{color:var(--slate-400)}textarea#editor:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.pdfbadge{position:absolute;left:10px;bottom:8px;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;background:rgba(79,70,229,.1);border:1px solid rgba(139,92,246,.5);color:var(--indigo);font-weight:700;font-size:13px;font-family:inherit;box-shadow:0 0 14px rgba(139,92,246,.35);transition:opacity .2s,transform .2s}
+.pdfbadge.hidden{opacity:0;pointer-events:none;transform:scale(.85)}.pdfbadge svg{display:block}
+.stats{font-size:12px;color:var(--slate-500);margin-top:8px;line-height:1.8}
+.player{border-radius:22px;padding:16px;background:linear-gradient(210deg,#0f172a,#1e1b4b 55%,#312e81);box-shadow:0 12px 24px -12px rgba(30,27,75,.6)}
+.player-row{display:flex;align-items:center}
+.playbtn{width:68px;height:68px;border-radius:50%;border:0;cursor:pointer;flex:none;background:linear-gradient(135deg,#8b5cf6,#7c3aed);box-shadow:0 6px 18px rgba(124,58,237,.55);display:grid;place-items:center;color:#fff}.playbtn:active{transform:scale(.96)}
+.stopbtn{width:48px;height:48px;border-radius:50%;border:0;margin-inline-start:8px;flex:none;background:rgba(255,255,255,.2);color:#fff;display:grid;place-items:center;cursor:pointer}.stopbtn:disabled{opacity:.5;cursor:default}
+.player-info{margin-inline-start:14px;min-width:0;flex:1;text-align:start}
+.player-name{color:#fff;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-status{color:var(--nav-sub);font-size:12px;margin-top:2px}
+.badge{display:inline-block;color:#fff;font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.133);margin-top:4px}
+.seek{margin-top:12px;height:6px;border-radius:999px;background:rgba(255,255,255,.2);position:relative}
+.seek-fill{position:absolute;inset-block:0;inset-inline-start:0;width:0;border-radius:999px;background:var(--green)}
+.seek-thumb{position:absolute;top:50%;inset-inline-start:0;width:16px;height:16px;margin-inline-start:-8px;transform:translateY(-50%);border-radius:50%;background:var(--green);box-shadow:0 0 0 6px rgba(52,211,153,.18)}
+.player .outline{margin-top:14px;width:100%;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.33);background:transparent;color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.player .outline:active{background:rgba(255,255,255,.08)}
+.section-title{font-size:16px;font-weight:700;color:var(--slate-900);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid transparent;border-radius:999px;padding:7px 13px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;background:var(--surface);color:var(--slate-700);box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.chip[aria-pressed="true"]{background:var(--tonal);color:var(--tonal-fg);font-weight:700}
+.persona-desc{font-size:13px;color:var(--slate-500);line-height:1.9;margin-top:10px}
+.tonal-btn{margin-top:10px;border:0;border-radius:999px;height:42px;padding:0 20px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;background:var(--tonal);color:var(--tonal-fg)}
+.segment{display:flex;border:1px solid var(--outline);border-radius:999px;overflow:hidden;height:40px;margin-top:8px}
+.segment button{flex:1;border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:700;color:var(--indigo);cursor:pointer}
+.segment button[aria-pressed="true"]{background:var(--tonal);color:var(--tonal-fg)}.segment .divider{width:1px;background:var(--outline);flex:none}
+.hint{font-size:12px;color:var(--slate-500);line-height:1.9;margin-top:6px}
+.slider-row{margin-top:12px}.slider-label{font-size:14px;color:var(--slate-700)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:99px;background:var(--surface-highest);margin-top:10px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--indigo);box-shadow:0 0 0 8px rgba(79,70,229,.1);cursor:pointer}
+.homebar{flex:none;height:22px;display:grid;place-items:center;padding-bottom:6px}
+.homebar i{display:block;width:134px;height:5px;border-radius:3px;background:#111;opacity:.85}.screen.dark .homebar i{background:#edeaf6}
+.diacritic-bar{display:none;gap:6px;margin-top:4px;flex-wrap:wrap}.diacritic-bar.show{display:flex}
+.diacritic-bar button{width:38px;height:38px;border-radius:10px;border:1px solid var(--slate-200);background:var(--surface);font-family:inherit;font-size:16px;cursor:pointer;color:var(--slate-900)}
+.overlay{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:26px;background:rgba(0,0,0,.42)}
+.overlay.show{display:flex}
+.dialog{width:100%;max-height:82%;overflow:auto;background:var(--surface-high);border-radius:28px;padding:22px;box-shadow:0 24px 50px -12px rgba(0,0,0,.5);animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.dialog-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dialog-title{font-size:19px;font-weight:700;color:var(--slate-900);flex:1}
+.closebtn{width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.07);color:var(--on-surface-var);cursor:pointer;display:grid;place-items:center;font-size:13px}
+.row-option{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border-radius:16px;border:1px solid var(--outline);background:var(--surface);cursor:pointer;font-family:inherit;text-align:start;margin-bottom:10px}
+.row-option .ico{width:40px;height:40px;border-radius:50%;background:var(--tonal);color:var(--tonal-fg);display:grid;place-items:center;flex:none;font-size:17px}
+.row-option .txt strong{display:block;font-size:16px;color:var(--slate-900);font-weight:700}
+.row-option .txt span{font-size:12px;color:var(--slate-500)}
+.row-option .soon{margin-inline-start:auto;font-size:11px;font-weight:700;color:var(--slate-500);background:var(--surface-highest);padding:4px 10px;border-radius:999px}
+.row-option .go{margin-inline-start:auto;color:var(--indigo);font-size:14px}
+.row-option.disabled{opacity:.6;border-color:rgba(121,116,126,.3);cursor:default}
+.dialog p{font-size:15px;line-height:2;color:var(--on-surface-var);margin:0 0 10px}
+.dlg-btn{width:100%;height:46px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px}
+.dlg-btn.primary{background:var(--indigo);color:#fff}.dlg-btn.emerald{background:var(--emerald);color:#fff}.dlg-btn.rose{background:var(--rose);color:#fff}.dlg-btn.outline{background:transparent;color:var(--rose);border:1px solid rgba(225,29,72,.5)}
+.center{text-align:center}.progress-center{text-align:center}
+.ring{width:104px;height:104px;margin:6px auto 14px;position:relative;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.glyph{background:linear-gradient(150deg,#6366f1,#8b5cf6);border-radius:8px 8px 10px 10px;display:grid;place-items:center;color:#fff;font-weight:900;letter-spacing:.5px;box-shadow:0 0 22px rgba(139,92,246,.6);clip-path:polygon(0 0,70% 0,100% 30%,100% 100%,0 100%)}
+.pct{font-size:28px;font-weight:700;color:var(--indigo)}
+.progress-track{height:8px;border-radius:99px;background:var(--surface-highest);margin-top:12px;overflow:hidden}
+.progress-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6366f1,#8b5cf6);transition:width .25s}
+.pages{font-size:13px;color:var(--slate-500);margin-top:10px;text-align:center}
+.check-circle{width:76px;height:76px;border-radius:50%;background:var(--emerald);margin:4px auto 14px;display:grid;place-items:center;box-shadow:0 0 30px rgba(5,150,105,.4);animation:pop .35s ease-out}
+.toast{position:absolute;left:50%;bottom:78px;transform:translate(-50%,20px);z-index:50;background:var(--toast);color:#fff;font-size:13px;padding:12px 18px;border-radius:14px;max-width:82%;text-align:center;line-height:1.7;opacity:0;pointer-events:none;transition:.22s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:520px){body{padding:8px;gap:8px}.device{width:min(96vw,414px);height:min(88dvh,844px);border-radius:46px;padding:8px}.screen{border-radius:38px}}
+</style></head><body>
+<div class="caption"><span>نمایش مرورگری گویا — <b>این خودِ اپ آیفون نیست</b>؛ هم‌شکل آن برای تست ظاهر و مسیر PDF</span></div>
+<div class="device"><div class="screen" id="screen">
+<div class="island"></div>
+<div class="statusbar"><span id="clock">۹:۴۱</span><span class="icons">
+<svg width="17" height="12" viewBox="0 0 17 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="6" width="3" height="6" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 15 0"/><path d="M4 7a6 6 0 0 1 9 0"/><circle cx="8.5" cy="10" r="1.1" fill="#fff" stroke="none"/></svg>
+<svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".6"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#fff"/><path d="M24 4.5v4a2.2 2.2 0 0 0 0-4z" fill="#fff" fill-opacity=".7"/></svg></span></div>
+<div class="topbar"><div class="topbar-row">
+<button class="iconbtn" aria-label="منو" onclick="toast('منو در این نمایش مرورگری باز نمی‌شود.')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<span class="title">استودیو گفتار</span></div>
+<button class="sunbtn" aria-label="تغییر تم" onclick="toggleTheme()"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4.2"/><g stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></g></svg></button></div>
+<div class="content" id="content">
+<div class="card">
+<div class="btnrow" id="btnrow">
+<button class="pill green" onclick="diacritize()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> اعراب‌گذاری خودکار</button>
+<button class="pill kb" onclick="toggleKeyBar()" aria-label="صفحه‌کلید اعراب">⌨️</button>
+<button class="pill" onclick="openSamples()">نمونه متن</button>
+<button class="pill" onclick="openSave()">ذخیرهٔ متن</button>
+<button class="pill text" onclick="clearAll()">پاک کردن</button></div>
+<div class="diacritic-bar" id="keybar"><button onclick="insertChar('َ')">َ</button><button onclick="insertChar('ِ')">ِ</button><button onclick="insertChar('ُ')">ُ</button><button onclick="insertChar('ّ')">ّ</button><button onclick="insertChar('ْ')">ْ</button><button onclick="insertChar('ً')">ً</button><button onclick="insertChar('ٍ')">ٍ</button><button onclick="insertChar('ٌ')">ٌ</button></div>
+<div class="editor-wrap"><textarea id="editor" dir="rtl" placeholder="متن فارسی خود را این‌جا بنویسید یا بچسبانید… (بدون محدودیت واژه)"></textarea>
+<button class="pdfbadge" id="pdfbadge" onclick="openPicker()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg> PDF</button></div>
+<div class="stats" id="stats">۰ واژه · ۰ نویسه · ۰ قطعه · زمان تقریبی: ۰ ثانیه</div></div>
+<div class="player"><div class="player-row">
+<button class="playbtn" aria-label="پخش" onclick="playPause()"><svg id="playicon" width="32" height="32" viewBox="0 0 24 24" fill="#fff"><path d="M7.4 5v14l11-7z"/></svg></button>
+<button class="stopbtn" id="stopbtn" aria-label="توقف" onclick="stopPlay()" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+<div class="player-info"><div class="player-name" id="personaName">🧑🏻‍🦱 آرمان — مرد شمرده و روان</div><div class="player-status" id="playStatus">آماده برای خواندن</div><span class="badge">نیورال · آنلاین</span></div></div>
+<div class="seek"><i class="seek-fill" id="seekFill"></i><i class="seek-thumb" id="seekThumb"></i></div>
+<button class="outline" onclick="toast('ساخت MP3 در این نمایش مرورگری کار نمی‌کند.')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg> ذخیره / اشتراک MP3</button></div>
+<div class="card"><div class="section-title">گوینده</div><div class="chips" id="chips"></div>
+<div class="persona-desc" id="personaDesc">صدایی گرم، آرام و شمرده؛ مناسب مقاله، نامه و متن‌های روزمره.</div>
+<button class="tonal-btn" onclick="toast('پخش صدا در این نمایش مرورگری خاموش است.')">▶ پیش‌نمایش صدا</button></div>
+<div class="card"><div class="section-title">موتور صدا و لحن</div>
+<div class="segment" role="group"><button id="segOnline" aria-pressed="true" onclick="setEngine(true)">☁️ نیورال (آنلاین)</button><span class="divider"></span><button id="segOffline" aria-pressed="false" onclick="setEngine(false)">📱 صدای دستگاه</button></div>
+<div class="hint" id="engineHint">کیفیت بالا با دو صدای طبیعی مرد و زن؛ به اینترنت نیاز دارد.</div>
+<div class="slider-row"><div class="slider-label" id="rateLabel">سرعت: عادی ×۱٫۰۰</div><input type="range" id="rate" min="0.6" max="1.4" step="0.05" value="1"></div>
+<div class="slider-row"><div class="slider-label" id="pitchLabel">زیر و بمی: طبیعی</div><input type="range" id="pitch" min="0.7" max="1.3" step="0.05" value="1"></div>
+<div class="slider-row"><div class="slider-label" id="pauseLabel">مکث‌ها: طبیعی ×۱٫۰</div><input type="range" id="pause" min="0.5" max="2" step="0.1" value="1"></div></div>
+</div>
+<div class="homebar"><i></i></div>
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="file" accept="application/pdf,.pdf" hidden>
+</div></div>
+<script type="module">
+import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
+const $=id=>document.getElementById(id);
+const FA=['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+const faNum=n=>String(n).replace(/\d/g,d=>FA[+d]);
+const screen=$('screen'),editor=$('editor'),overlay=$('overlay'),dialog=$('dialog');
+let dialogCloser=null;
+function showDialog(html,onClose){dialog.innerHTML=html;dialogCloser=onClose||null;overlay.classList.add('show')}
+function hideDialog(){overlay.classList.remove('show');dialog.innerHTML='';dialogCloser=null}
+overlay.addEventListener('click',e=>{if(e.target===overlay&&dialogCloser)dialogCloser()});
+let toastTimer=null;
+function toast(msg,seconds=2.6){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),seconds*1000)}
+function setClock(){const d=new Date();const h=d.getHours()%12||12;$('clock').textContent=faNum(h)+':'+faNum(String(d.getMinutes()).padStart(2,'0'))}
+setClock();setInterval(setClock,20000);
+function toggleTheme(){screen.classList.toggle('dark');document.body.classList.toggle('dark-page',screen.classList.contains('dark'))}
+const SAMPLES=[{title:'داستان کوتاه',content:'پیرمرد هر روز صبح روی نیمکت پارک می‌نشست و به پرنده‌ها نان می‌داد. کسی نمی‌دانست از کجا می‌آید؛ فقط می‌دانستند که تا ظهر آن‌جا می‌ماند. یک روز باران آمد و پیرمرد نیامد. پرنده‌ها روی نیمکت خالی نشستند و منتظر ماندند.'},{title:'مقاله',content:'خواندن بلند متن، یکی از بهترین راه‌ها برای تمرین تلفظ و آهنگ جمله است. وقتی متن را با مکث و تکیهٔ درست می‌خوانیم، شنونده معنی را بهتر می‌فهمد. این برنامه برای همین ساخته شده است.'},{title:'نامه',content:'سلام، امیدوارم حالت خوب باشد. این روزها بیشتر می‌نویسم و کمتر حرف می‌زنم. دلم برای کوچه‌های قدیم تنگ شده است. اگر فرصت داشتی، یک نامهٔ کوتاه برایم بفرست.'}];
+function countWords(t){const s=t.trim();return s?s.split(/\s+/).filter(Boolean).length:0}
+function segmentsOf(t){return t.split(/(?<=[.!?؟؛…])\s+|\n+/).map(s=>s.trim()).filter(Boolean).length}
+function updateStats(){const t=editor.value,words=countWords(t),segs=segmentsOf(t),secs=Math.round(words/2.6+segs*.4);$('stats').textContent=faNum(words)+' واژه · '+faNum(t.length)+' نویسه · '+faNum(segs)+' قطعه · زمان تقریبی: '+faNum(secs)+' ثانیه';$('pdfbadge').classList.toggle('hidden',t.trim().length>0)}
+editor.addEventListener('input',()=>{updateStats();resetSeek()});
+function insertChar(ch){const s=editor.selectionStart??editor.value.length,e=editor.selectionEnd??s;editor.value=editor.value.slice(0,s)+ch+editor.value.slice(e);editor.selectionStart=editor.selectionEnd=s+ch.length;editor.focus();updateStats()}
+function toggleKeyBar(){$('keybar').classList.toggle('show')}
+function diacritize(){if(!editor.value.trim())return toast('متنی برای اعراب‌گذاری وجود ندارد.');toast('در این نمایش مرورگری، اعراب‌گذاری خودکار اجرا نمی‌شود.',3.2)}
+function clearAll(){editor.value='';updateStats();resetSeek();toast('متن پاک شد.')}
+function openSamples(){const rows=SAMPLES.map((s,i)=>`<button class="row-option" onclick="window.__pickSample(${i})"><span class="ico">📄</span><span class="txt"><strong>${s.title}</strong><span>${faNum(countWords(s.content))} واژه</span></span><span class="go">‹</span></button>`).join('');showDialog(`<div class="dialog-head"><span class="dialog-title">نمونه متن</span><button class="closebtn" onclick="window.__close()">✕</button></div>${rows}`,hideDialog)}
+window.__pickSample=i=>{hideDialog();editor.value=SAMPLES[i].content;updateStats();resetSeek();toast('نمونه بارگذاری شد.')};
+function openSave(){if(!editor.value.trim())return toast('متنی برای ذخیره وجود ندارد.');showDialog(`<div class="dialog-head"><span class="dialog-title">ذخیرهٔ متن</span><button class="closebtn" onclick="window.__close()">✕</button></div><p style="margin-bottom:6px">عنوان متن</p><input id="saveTitle" value="متن من" style="width:100%;height:46px;border-radius:12px;border:1px solid var(--outline);background:var(--surface);color:var(--slate-900);font-family:inherit;font-size:15px;padding:0 12px"><button class="dlg-btn primary" onclick="window.__saveText()">ذخیره</button><button class="dlg-btn outline" onclick="window.__close()">انصراف</button>`,hideDialog)}
+window.__saveText=()=>{hideDialog();toast('متن ذخیره شد.')};
+const PERSONAS=[{label:'🧑🏻‍🦱 آرمان',desc:'صدایی گرم، آرام و شمرده؛ مناسب مقاله، نامه و متن‌های روزمره.'},{label:'👩🏻 داویرا',desc:'صدای زنانهٔ روشن و دوستانه؛ مناسب داستان و گفت‌وگو.'},{label:'🎙️ رای کلاسیک',desc:'لحن رسمی و خبری؛ مناسب اعلان و متن‌های اداری.'},{label:'📰 گویندهٔ خبر',desc:'ریتم یکنواخت خبری با مکث‌های کوتاه.'},{label:'📖 قصه‌گو',desc:'روایت آرام با تأکید روی شخصیت‌ها.'},{label:'🎬 راوی مستند',desc:'صدای سنگین و باوقار برای متن‌های مستند.'},{label:'🪶 شاعر خوان',desc:'آهنگ شعر با مکث‌های بلندتر.'},{label:'🎧 پادکست',desc:'گفتار محاوره‌ای و نزدیک به گفت‌وگو.'}];
+const chips=$('chips');
+PERSONAS.forEach((p,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=p.label;b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=()=>{[...chips.children].forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');$('personaDesc').textContent=p.desc;$('personaName').textContent=p.label+(i===0?' — مرد شمرده و روان':'');toast('گوینده: '+p.label.replace(/^\S+\s/,''))};chips.appendChild(b)});
+function setEngine(v){$('segOnline').setAttribute('aria-pressed',String(v));$('segOffline').setAttribute('aria-pressed',String(!v));$('engineHint').textContent=v?'کیفیت بالا با دو صدای طبیعی مرد و زن؛ به اینترنت نیاز دارد.':'صدای فارسی روی این دستگاه نصب نیست (راهنما را ببینید). در این حالت از موتور آنلاین استفاده می‌شود.'}
+const rateEl=$('rate'),pitchEl=$('pitch'),pauseEl=$('pause');
+const fmt=x=>faNum(x.toFixed(2)).replace('.','٫');
+function refreshSliders(){const r=+rateEl.value,p=+pitchEl.value,s=+pauseEl.value;const rw=r<.85?'شمرده':(r>1.15?'تند':'عادی');$('rateLabel').textContent='سرعت: '+rw+' ×'+fmt(r);const pw=p<.9?'بم':(p>1.1?'زیر':'طبیعی');$('pitchLabel').textContent='زیر و بمی: '+pw;const sw=s<.8?'کوتاه':(s>1.3?'بلند':'طبیعی');$('pauseLabel').textContent='مکث‌ها: '+sw+' ×'+faNum(s.toFixed(1)).replace('.','٫')}
+[rateEl,pitchEl,pauseEl].forEach(el=>el.addEventListener('input',refreshSliders));refreshSliders();
+let playing=false,seekTimer=null,totalSegs=1,curSeg=0;
+function resetSeek(){stopPlay(true);curSeg=0;setSeek(0);$('playStatus').textContent='آماده برای خواندن'}
+function setSeek(ratio){const pct=Math.max(0,Math.min(1,ratio))*100;$('seekFill').style.width=pct+'%';$('seekThumb').style.insetInlineStart=pct+'%'}
+function playPause(){if(playing){pauseRead();return}const t=editor.value.trim();if(!t)return toast('ابتدا متنی بنویسید یا بچسبانید.');totalSegs=Math.max(1,segmentsOf(t));playing=true;$('playicon').innerHTML='<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';$('stopbtn').disabled=false;toast('صدا در این نمایش مرورگری پخش نمی‌شود؛ فقط مسیر خواندن نشان داده می‌شود.',3.4);clearInterval(seekTimer);seekTimer=setInterval(()=>{curSeg=Math.min(totalSegs,curSeg+1);setSeek(curSeg/totalSegs);$('playStatus').textContent='در حال خواندن قطعهٔ '+faNum(curSeg)+' از '+faNum(totalSegs);if(curSeg>=totalSegs)finishRead()},900)}
+function pauseRead(){playing=false;clearInterval(seekTimer);$('playicon').innerHTML='<path d="M7.4 5v14l11-7z"/>';$('playStatus').textContent='مکث شده'}
+function finishRead(){playing=false;clearInterval(seekTimer);seekTimer=null;$('playicon').innerHTML='<path d="M7.4 5v14l11-7z"/>';$('playStatus').textContent='آماده برای خواندن';$('stopbtn').disabled=true;setSeek(1);toast('خواندن متن به پایان رسید ✨')}
+function stopPlay(silent){const was=playing||seekTimer;playing=false;clearInterval(seekTimer);seekTimer=null;curSeg=0;setSeek(0);$('playicon').innerHTML='<path d="M7.4 5v14l11-7z"/>';$('playStatus').textContent='آماده برای خواندن';$('stopbtn').disabled=true;if(!silent&&was)toast('متوقف شد.')}
+let pickedFile=null;let extract={active:false,cancel:false,done:0,total:0};let pendingText='';
+function openPicker(){$('file').click()}
+$('file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;pickedFile=f;showTypeDialog()});
+const pdfGlyph=size=>`<span class="glyph" style="width:${size*.8}px;height:${size}px;font-size:${size*.24}px">PDF</span>`;
+function showTypeDialog(){showDialog(`<div class="dialog-head">${pdfGlyph(34)}<span class="dialog-title">نوع PDF را انتخاب کنید</span><button class="closebtn" onclick="window.__closeType()">✕</button></div><button class="row-option" onclick="window.__chooseSimple()"><span class="ico">⤵</span><span class="txt"><strong>ساده</strong><span>استخراج تمام متن فایل، روی همین دستگاه</span></span><span class="go">‹</span></button><button class="row-option disabled" onclick="window.__soon()"><span class="ico">✨</span><span class="txt"><strong>پیشرفته</strong></span><span class="soon">به‌زودی</span></button><button class="row-option disabled" onclick="window.__soon()"><span class="ico">💬</span><span class="txt"><strong>تعاملی</strong></span><span class="soon">به‌زودی</span></button>`,closeTypeDialog)}
+function closeTypeDialog(){hideDialog();pickedFile=null}
+window.__closeType=closeTypeDialog;
+window.__soon=()=>toast('این قابلیت به‌زودی به گویا اضافه می‌شود. کمی صبر کنید تا تجربه‌ای تازه از مطالعه را با هم بسازیم!',5);
+window.__chooseSimple=()=>{if(pickedFile)startExtract(pickedFile)};
+window.__close=()=>hideDialog();
+function showProgress(){showDialog(`<div class="dialog-head" style="justify-content:flex-end"><button class="closebtn" onclick="window.__cancelExtract()">✕</button></div><div class="progress-center"><div class="ring"><svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="46" stroke="rgba(139,92,246,.18)" stroke-width="4"/><path d="M50 4a46 46 0 0 1 32.5 13.5" stroke="#8b5cf6" stroke-width="4" stroke-linecap="round"/></svg>${pdfGlyph(52)}</div><div class="dialog-title" style="text-align:center">در حال آماده‌سازی متن شما...</div><div class="pct" id="pct">۰٪</div><div class="progress-track"><i id="bar"></i></div><div class="pages" id="pages">در حال باز کردن فایل…</div><button class="dlg-btn outline" style="margin-top:16px" onclick="window.__cancelExtract()">انصراف</button></div>`,()=>{})}
+function updateProgress(){const pct=extract.total?Math.min(99,Math.round(extract.done/extract.total*100)):0;const p=$('pct'),b=$('bar'),pg=$('pages');if(p)p.textContent=faNum(pct)+'٪';if(b)b.style.width=pct+'%';if(pg)pg.textContent=extract.total?faNum(extract.done)+' از '+faNum(extract.total)+' صفحه':'در حال باز کردن فایل…'}
+window.__cancelExtract=()=>{if(!extract.active)return;extract.cancel=true;extract.active=false;hideDialog();toast('عملیات لغو شد')};
+async function startExtract(file){hideDialog();extract={active:true,cancel:false,done:0,total:0};showProgress();try{const buf=await file.arrayBuffer();if(extract.cancel)return;const doc=await pdfjsLib.getDocument({data:buf}).promise;if(extract.cancel)return;extract.total=doc.numPages;updateProgress();const parts=[];for(let i=1;i<=doc.numPages;i++){if(extract.cancel)return;const page=await doc.getPage(i);const content=await page.getTextContent();let line='',text='';for(const item of content.items){if(!('str'in item))continue;text+=item.str;if(item.hasEOL){line+=text+'\n';text=''}else{text+=' '}}line+=text;parts.push(line.trim());extract.done=i;updateProgress();await new Promise(r=>setTimeout(r,60))}if(extract.cancel)return;extract.active=false;pendingText=parts.join('\n\n').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();if(!pendingText){showError('این فایل متن قابل خواندن ندارد؛ ممکن است PDF تصویری باشد.');return}if(countWords(pendingText)>100000){showLargeDialog();return}afterExtract()}catch(err){extract.active=false;console.error(err);showError('فایل باز نشد یا خراب است.')}}
+function afterExtract(){if(editor.value.trim().length>0)showReplaceDialog();else applyPdf()}
+function applyPdf(){editor.value=pendingText;updateStats();resetSeek();showSuccess()}
+function showLargeDialog(){showDialog(`<div class="dialog-head">${pdfGlyph(34)}<span class="dialog-title">فایل بزرگ</span></div><p>این فایل بیش از ۱۰۰ هزار واژه دارد و انتقال آن ممکن است کمی زمان ببرد. آیا مایلید تمام متن فایل وارد استودیو گفتار شود؟</p><button class="dlg-btn emerald" onclick="window.__acceptLarge()">بله، تمام متن را منتقل کن</button><button class="dlg-btn rose" onclick="window.__declineLarge()">فعلاً نه</button>`,()=>window.__declineLarge())}
+window.__acceptLarge=()=>{hideDialog();afterExtract()};
+window.__declineLarge=()=>{hideDialog();toast('متن منتقل نشد.')};
+function showReplaceDialog(){showDialog(`<div class="dialog-head">${pdfGlyph(34)}<span class="dialog-title">جایگزینی متن فعلی</span></div><p>در این فاصله متنی در استودیو گفتار وارد کرده‌اید. آیا مایلید متن فعلی با متن استخراج‌شده از PDF جایگزین شود؟</p><button class="dlg-btn emerald" onclick="window.__acceptReplace()">بله، جایگزین کن</button><button class="dlg-btn rose" onclick="window.__declineReplace()">نه، متن من بماند</button>`,()=>window.__declineReplace())}
+window.__acceptReplace=()=>{hideDialog();applyPdf()};
+window.__declineReplace=()=>{hideDialog();toast('متن شما دست‌نخورده ماند.')};
+function showSuccess(){showDialog(`<div class="center"><div class="check-circle"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div class="dialog-title" style="text-align:center">چه زیبا، تمام شد!</div><p style="text-align:center">تمام واژه‌های PDF به گویا رسیدند. متن فایل با موفقیت استخراج شد و اکنون در استودیو گفتار منتظر صدای شماست.</p><button class="dlg-btn primary" onclick="window.__closeSuccess()">باشه</button></div>`,()=>window.__closeSuccess());toast('متن PDF در ویرایشگر قرار گرفت.',3)}
+window.__closeSuccess=()=>hideDialog();
+function showError(reason){showDialog(`<div class="dialog-head" style="justify-content:flex-end"><button class="closebtn" onclick="window.__close()">✕</button></div><div class="center"><div style="width:64px;height:64px;border-radius:50%;background:var(--rose);color:#fff;display:grid;place-items:center;margin:0 auto 14px;font-size:30px;font-weight:700">!</div><div class="dialog-title" style="text-align:center">استخراج انجام نشد</div><p style="text-align:center">متأسفیم، متن این فایل وارد گویا نشد. لطفاً فایل PDF دیگری را امتحان کنید.</p><p style="text-align:center;font-size:13px;color:var(--slate-500)">${reason}</p><button class="dlg-btn primary" onclick="window.__close()">باشه</button></div>`,hideDialog)}
+updateStats();setSeek(0);$('content').scrollTop=0;
+Object.assign(window,{toggleTheme,openPicker,clearAll,openSamples,openSave,diacritize,toggleKeyBar,insertChar,playPause,stopPlay,setEngine,toast});
+</script></body></html>
