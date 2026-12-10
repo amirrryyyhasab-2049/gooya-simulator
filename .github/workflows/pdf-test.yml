@@ -1,0 +1,98 @@
+name: Gooya PDF import test
+
+on:
+  workflow_dispatch:
+    inputs:
+      pdf_url:
+        description: "PDF address to test"
+        required: false
+        default: "https://lrr.modares.ac.ir/article_6614_25caef3a545a1fff2ff4055484f0e758.pdf"
+
+jobs:
+  pdf:
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - name: Get this repo (harness)
+        uses: actions/checkout@v4
+
+      - name: Get the app source (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: amirrryyyhasab-2049/gooya-app.ipa
+          ref: main
+          path: app
+
+      - name: Download the test PDF
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 -o test.pdf "${{ inputs.pdf_url }}"
+          ls -la test.pdf
+          file test.pdf
+
+      - name: Build the PDF test program from the app's own code
+        run: |
+          set -euo pipefail
+          swiftc -O \
+            app/ios/Gooya/PDF/PdfTextExtractor.swift \
+            app/ios/Gooya/Core/Segmenter.swift \
+            app/ios/Gooya/Core/Util.swift \
+            app/ios/Gooya/Core/Diacritizer.swift \
+            app/ios/Gooya/Core/Lexicon.swift \
+            harness/main.swift \
+            -o pdfharness \
+            -framework PDFKit
+
+      - name: Run the app's extractor on the PDF
+        run: |
+          set -o pipefail
+          ./pdfharness test.pdf 2> progress.txt | tee pdf-report.txt
+          echo "--- progress ---"
+          tail -5 progress.txt
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: app/ios
+        run: xcodegen generate
+
+      - name: Build the app for the iPhone simulator
+        working-directory: app/ios
+        run: |
+          xcodebuild \
+            -project Gooya.xcodeproj \
+            -scheme Gooya \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Run the app in the simulator and take a screenshot
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find app/ios/build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Gooya.app" -type d | head -1)
+          plutil -p "$APP_PATH/Info.plist" | grep -E 'CFBundleShortVersionString|CFBundleVersion'
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.isAvailable) | select(.name | test("^iPhone"))] | (map(select(.name | test("iPhone 16 Pro"))) + .) | .[0].udid')
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP_PATH"
+          mkdir -p screenshots
+          xcrun simctl launch "$DEVICE" com.amiryhas.gooya
+          sleep 4
+          xcrun simctl io "$DEVICE" screenshot screenshots/01-app-running.png
+          ls -la screenshots
+
+      - name: Save the report and the screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gooya-pdf-test
+          path: |
+            pdf-report.txt
+            progress.txt
+            screenshots
+          if-no-files-found: warn
