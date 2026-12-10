@@ -1,0 +1,135 @@
+name: Gooya in-app PDF test
+
+# Builds the real app from its own source, then drives its UI in the iPhone
+# simulator: PDF button -> pick the PDF -> "ساده" -> read the result.
+# Nothing is written to the app repository; the project file is patched only
+# inside this runner (a temporary copy).
+
+on:
+  workflow_dispatch:
+    inputs:
+      pdf_url:
+        description: "PDF address to test"
+        required: false
+        default: "https://raw.githubusercontent.com/amirrryyyhasab-2049/gooya-simulator/main/6491392h0445.pdf"
+
+jobs:
+  uitest:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Get this repo (harness + UI test source)
+        uses: actions/checkout@v4
+
+      - name: Get the app source (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: amirrryyyhasab-2049/gooya-app.ipa
+          ref: main
+          path: app
+
+      - name: Download the test PDF
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 -o test.pdf "${{ inputs.pdf_url }}"
+          ls -la test.pdf
+          file test.pdf
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Copy the UI test source and patch the temporary project file
+        run: |
+          set -euo pipefail
+          mkdir -p app/ios/UITests
+          cp uitest/GooyaUITests.swift app/ios/UITests/GooyaUITests.swift
+          python3 uitest/patch_project.py app/ios/project.yml
+          echo "--- patched project.yml ---"
+          cat app/ios/project.yml
+
+      - name: Generate Xcode project
+        working-directory: app/ios
+        run: xcodegen generate
+
+      - name: Boot the iPhone simulator
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.isAvailable) | select(.name | test("^iPhone"))] | (map(select(.name | test("iPhone 16 Pro"))) + .)[0].udid')
+          echo "device=$DEVICE"
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+
+      - name: Build the app and the UI test
+        working-directory: app/ios
+        run: |
+          set -euo pipefail
+          xcodebuild build-for-testing \
+            -project Gooya.xcodeproj \
+            -scheme GooyaUITest \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=$DEVICE" \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Install the app and put the PDF where the picker can see it
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find app/ios/build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Gooya.app" -type d | head -1)
+          echo "app=$APP_PATH"
+          xcrun simctl install "$DEVICE" "$APP_PATH"
+
+          CONTAINER=$(xcrun simctl get_app_container "$DEVICE" com.amiryhas.gooya data)
+          mkdir -p "$CONTAINER/Documents"
+          cp test.pdf "$CONTAINER/Documents/6491392h0445.pdf"
+
+          DATA="$HOME/Library/Developer/CoreSimulator/Devices/$DEVICE/data"
+          GROUP=""
+          for d in "$DATA"/Containers/Shared/AppGroup/*/; do
+            P="$d.com.apple.mobile_container_manager.metadata.plist"
+            if [ -f "$P" ]; then
+              ID=$(/usr/libexec/PlistBuddy -c 'Print :MCMMetadataIdentifier' "$P" 2>/dev/null || true)
+              if [ "$ID" = "com.apple.FileProvider.LocalStorage" ]; then GROUP="$d"; fi
+            fi
+          done
+          echo "group=$GROUP"
+          if [ -n "$GROUP" ]; then
+            mkdir -p "$GROUP/File Provider Storage"
+            cp test.pdf "$GROUP/File Provider Storage/6491392h0445.pdf"
+            ls -la "$GROUP/File Provider Storage"
+          fi
+
+      - name: Run the UI test
+        working-directory: app/ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Gooya.xcodeproj \
+            -scheme GooyaUITest \
+            -configuration Debug \
+            -destination "id=$DEVICE" \
+            -derivedDataPath build-sim \
+            -resultBundlePath result.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ui-test.log
+          echo "--- result lines ---"
+          grep -E "RESULT|EDITOR-SAMPLE|error:|failed|passed" ui-test.log | tail -40 || true
+
+      - name: Expose the screenshots
+        if: always()
+        working-directory: app/ios
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/shots"
+          xcrun xcresulttool export attachments --path result.xcresult --output-path "$GITHUB_WORKSPACE/shots" 2>&1 | tail -5 || true
+          ls -la "$GITHUB_WORKSPACE/shots" || true
+
+      - name: Save the report and the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gooya-ui-test
+          path: |
+            app/ios/ui-test.log
+            shots
+          if-no-files-found: warn
