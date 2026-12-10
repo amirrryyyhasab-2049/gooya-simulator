@@ -39,6 +39,7 @@ jobs:
             app/ios/Gooya/Core/Segmenter.swift \
             app/ios/Gooya/Core/Util.swift \
             app/ios/Gooya/Core/Diacritizer.swift \
+            app/ios/Gooya/Core/SpeechText.swift \
             app/ios/Gooya/Core/Lexicon.swift \
             harness/main.swift \
             -o pdfharness \
